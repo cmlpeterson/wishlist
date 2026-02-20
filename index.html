@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>wishlist</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: #f7f7f5;
+      color: #1a1a1a;
+      min-height: 100vh;
+    }
+
+    /* ── Topbar ─────────────────────────────── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #fff;
+      border-bottom: 1px solid #ebebeb;
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 28px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .logo {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -.5px;
+      flex: 1;
+    }
+    .logo em { color: #ec4899; font-style: normal; }
+    .grand-wrap { text-align: right; }
+    .grand-label { font-size: 11px; color: #bbb; font-weight: 500; }
+    .grand-amount { font-size: 18px; font-weight: 800; color: #1a1a1a; letter-spacing: -.3px; }
+    .btn-primary {
+      background: #ec4899;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      transition: background .15s, transform .1s;
+    }
+    .btn-primary:hover { background: #db2777; }
+    .btn-primary:active { transform: scale(.97); }
+
+    /* ── Add panel ──────────────────────────── */
+    .add-wrap {
+      background: #fff;
+      border-bottom: 1px solid #ebebeb;
+      overflow: hidden;
+      max-height: 0;
+      transition: max-height .35s ease;
+    }
+    .add-wrap.open { max-height: 700px; }
+    .add-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 22px 28px 28px;
+    }
+    .add-inner h2 {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: #bbb;
+      margin-bottom: 14px;
+    }
+    .form-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+    .f {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .f label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: #bbb;
+    }
+    .f label span { color: #ddd; font-weight: 400; text-transform: none; letter-spacing: 0; }
+    .f input, .f select {
+      border: 1.5px solid #e4e4e4;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #1a1a1a;
+      background: #fafafa;
+      outline: none;
+      transition: border-color .15s, background .15s;
+    }
+    .f input:focus, .f select:focus {
+      border-color: #ec4899;
+      background: #fff;
+    }
+    .f input::placeholder { color: #ccc; }
+    .fetch-status {
+      font-size: 11px;
+      font-weight: 500;
+      margin-left: 6px;
+      transition: color .2s;
+    }
+    .fetch-status.loading { color: #bbb; }
+    .fetch-status.ok   { color: #16a34a; }
+    .fetch-status.warn { color: #f59e0b; }
+    .fetch-status.err  { color: #ef4444; }
+    .f-url   { flex: 2.2; min-width: 200px; }
+    .f-name  { flex: 2;   min-width: 190px; }
+    .f-img   { flex: 1.6; min-width: 160px; }
+    .f-price { flex: .9;  min-width: 100px; }
+    .f-sec   { flex: .9;  min-width: 110px; }
+
+    /* ── Layout ─────────────────────────────── */
+    .layout {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 36px 28px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+    }
+    @media (max-width: 780px) {
+      .topbar-inner, .add-inner { padding-left: 16px; padding-right: 16px; }
+      .layout { grid-template-columns: 1fr; padding: 24px 16px; gap: 28px; }
+      .form-row { flex-direction: column; }
+      .f-url, .f-name, .f-img, .f-price, .f-sec { flex: none; width: 100%; }
+    }
+
+    /* ── Section ────────────────────────────── */
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .sec-title {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -.4px;
+    }
+    .sec-total {
+      font-size: 13px;
+      color: #bbb;
+      font-weight: 500;
+    }
+    .sec-total b { color: #1a1a1a; font-weight: 700; }
+    .cards-list { display: flex; flex-direction: column; gap: 12px; }
+
+    /* ── Card ───────────────────────────────── */
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 2px 14px rgba(0,0,0,.07);
+      display: flex;
+      overflow: hidden;
+      height: 112px;
+      transition: box-shadow .2s, transform .2s;
+    }
+    .card-editing { height: auto !important; }
+    .card:hover {
+      box-shadow: 0 6px 30px rgba(0,0,0,.11);
+      transform: translateY(-2px);
+    }
+    .card-img {
+      width: 112px;
+      min-width: 112px;
+      height: 112px;
+      flex-shrink: 0;
+      background: #f0f0ee;
+      align-self: flex-start;
+    }
+    .card-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .img-placeholder {
+      width: 100%;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 800;
+      color: rgba(255,255,255,.9);
+    }
+    .card-body {
+      flex: 1;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .card-name {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* prices */
+    .price-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .price-now {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -.3px;
+    }
+    .price-was {
+      font-size: 13px;
+      color: #ccc;
+      text-decoration: line-through;
+    }
+    .drop-badge {
+      background: #f0fdf4;
+      color: #16a34a;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 99px;
+      border: 1px solid #bbf7d0;
+      white-space: nowrap;
+    }
+
+    /* inline edit inputs */
+    .edit-name-input {
+      width: 100%;
+      border: 1.5px solid #ec4899;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 13px;
+      font-family: inherit;
+      font-weight: 600;
+      color: #1a1a1a;
+      outline: none;
+      background: #fff;
+    }
+
+    /* inline price editor */
+    .price-edit {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .price-edit input {
+      width: 90px;
+      border: 1.5px solid #ec4899;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      background: #fff;
+    }
+    .btn-save {
+      background: #ec4899;
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-cancel-sm {
+      background: none;
+      border: none;
+      color: #ccc;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+      padding: 4px 2px;
+    }
+
+    /* action row */
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .btn-buy {
+      background: #1a1a1a;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 7px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background .15s;
+    }
+    .btn-buy:hover { background: #333; }
+    .btn-ghost {
+      background: none;
+      color: #aaa;
+      border: 1.5px solid #eaeaea;
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color .15s, color .15s;
+    }
+    .btn-ghost:hover { border-color: #ec4899; color: #ec4899; }
+    .btn-ghost.rm:hover { border-color: #ef4444; color: #ef4444; }
+
+    /* ── Empty state ────────────────────────── */
+    .empty {
+      text-align: center;
+      padding: 52px 24px;
+      border: 2px dashed #eaeaea;
+      border-radius: 16px;
+      color: #d0d0d0;
+    }
+    .empty-icon { font-size: 32px; margin-bottom: 10px; opacity: .5; }
+    .empty p { font-size: 13px; line-height: 1.6; }
+
+    /* ── Toast ──────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: #1a1a1a;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 28px rgba(0,0,0,.2);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity .22s, transform .22s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── Read-only (shared view) ────────────────────── */
+    body.readonly #toggle-btn { display: none; }
+    body.readonly .add-wrap   { display: none; }
+  </style>
+</head>
+<body>
+
+<!-- ── Topbar ─────────────────────────────────────────── -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="logo">christine's wishlist <em>&lt;3</em></div>
+    <div class="grand-wrap">
+      <div class="grand-label">grand total</div>
+      <div class="grand-amount" id="grand-total">$0.00</div>
+    </div>
+    <button class="btn-primary" id="toggle-btn" onclick="togglePanel()">+ add item</button>
+  </div>
+</div>
+
+<!-- ── Add panel ──────────────────────────────────────── -->
+<div class="add-wrap" id="add-panel">
+  <div class="add-inner">
+    <h2>New item</h2>
+    <div class="form-row">
+      <div class="f f-url">
+        <label>Buy URL * <span id="fetch-status" class="fetch-status"></span></label>
+        <input type="url" id="f-url" placeholder="Paste product link here…">
+      </div>
+      <div class="f f-name">
+        <label>Item Name *</label>
+        <input type="text" id="f-name" placeholder="e.g. Sony WH-1000XM5">
+      </div>
+      <div class="f f-img">
+        <label>Image URL <span>(optional)</span></label>
+        <input type="url" id="f-img" placeholder="https://…">
+      </div>
+      <div class="f f-price">
+        <label>Price *</label>
+        <input type="number" id="f-price" placeholder="0.00" min="0" step="0.01">
+      </div>
+      <div class="f f-sec">
+        <label>Section *</label>
+        <select id="f-sec">
+          <option value="want-soon">want soon</option>
+          <option value="someday">someday</option>
+        </select>
+      </div>
+      <button class="btn-primary" onclick="addItem()" style="align-self:flex-end;padding:9px 24px">add →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Sections ───────────────────────────────────────── -->
+<div class="layout">
+  <div>
+    <div class="sec-head">
+      <div class="sec-title">want soon</div>
+      <div class="sec-total">total: <b id="total-want-soon">$0.00</b></div>
+    </div>
+    <div class="cards-list" id="list-want-soon"></div>
+  </div>
+  <div>
+    <div class="sec-head">
+      <div class="sec-title">someday</div>
+      <div class="sec-total">total: <b id="total-someday">$0.00</b></div>
+    </div>
+    <div class="cards-list" id="list-someday"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script>
+// ── State ────────────────────────────────────────────────
+let items = [];
+let editingId = null;
+let panelOpen = false;
+const isReadOnly = new URLSearchParams(window.location.search).has('view');
+
+// ── Firebase ─────────────────────────────────────────────
+// Paste the config from your Firebase console here (see setup instructions)
+const firebaseConfig = {
+  apiKey:            "PASTE_YOUR_API_KEY",
+  authDomain:        "PASTE_YOUR_PROJECT_ID.firebaseapp.com",
+  databaseURL:       "https://PASTE_YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+  projectId:         "PASTE_YOUR_PROJECT_ID",
+  storageBucket:     "PASTE_YOUR_PROJECT_ID.appspot.com",
+  messagingSenderId: "PASTE_YOUR_MESSAGING_SENDER_ID",
+  appId:             "PASTE_YOUR_APP_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+const dbRef = firebase.database().ref('items');
+
+dbRef.on('value', snap => {
+  const data = snap.val() || {};
+  items = Object.values(data).sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0));
+  render();
+}, err => {
+  toast('connection error — check your Firebase config');
+  console.error(err);
+});
+
+function writeItem(item)    { dbRef.child(item.id).set(item); }
+function removeItemDB(id)   { dbRef.child(id).remove(); }
+
+// ── Toast ────────────────────────────────────────────────
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ── Panel ────────────────────────────────────────────────
+function togglePanel() {
+  panelOpen = !panelOpen;
+  document.getElementById('add-panel').classList.toggle('open', panelOpen);
+  document.getElementById('toggle-btn').textContent = panelOpen ? '✕ Close' : '+ add item';
+  if (panelOpen) setTimeout(() => document.getElementById('f-url').focus(), 40);
+}
+
+// ── Add item ─────────────────────────────────────────────
+function addItem() {
+  const url     = document.getElementById('f-url').value.trim();
+  const name    = document.getElementById('f-name').value.trim();
+  const img     = document.getElementById('f-img').value.trim();
+  const priceRaw = document.getElementById('f-price').value.trim();
+  const section = document.getElementById('f-sec').value;
+  const price   = parseFloat(priceRaw);
+
+  if (!url)                         return toast('Please enter a buy URL.');
+  if (!isValidUrl(url))             return toast('URL must start with http:// or https://');
+  if (!name)                        return toast('Please enter an item name.');
+  if (isNaN(price) || price < 0)    return toast('Please enter a valid price.');
+
+  const newItem = {
+    id: uid(),
+    name,
+    url,
+    img: img && isValidUrl(img) ? img : '',
+    originalPrice: price,
+    price,
+    section,
+    addedAt: Date.now()
+  };
+  items.push(newItem);
+  render();
+  writeItem(newItem);
+  toast(`"${name}" added!`);
+  ['f-url','f-name','f-img','f-price'].forEach(id => document.getElementById(id).value = '');
+  setFetchStatus('', '');
+  document.getElementById('f-url').focus();
+}
+
+// ── Delete ───────────────────────────────────────────────
+function deleteItem(id) {
+  const item = items.find(i => i.id === id);
+  if (!item || !confirm(`Remove "${item.name}"?`)) return;
+  items = items.filter(i => i.id !== id);
+  if (editingId === id) editingId = null;
+  render();
+  removeItemDB(id);
+}
+
+// ── Move section ─────────────────────────────────────────
+function moveItem(id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  item.section = item.section === 'want-soon' ? 'someday' : 'want-soon';
+  render();
+  writeItem(item);
+  toast(`Moved to "${item.section === 'want-soon' ? 'want soon' : 'someday'}"`);
+}
+
+// ── Update price ─────────────────────────────────────────
+function startEdit(id) {
+  editingId = id;
+  render();
+  setTimeout(() => document.getElementById('ni-' + id)?.focus(), 0);
+}
+
+function cancelEdit() {
+  editingId = null;
+  render();
+}
+
+function saveEdit(id) {
+  const nameInput  = document.getElementById('ni-' + id);
+  const priceInput = document.getElementById('pi-' + id);
+  if (!nameInput || !priceInput) return;
+  const newName = nameInput.value.trim();
+  const val     = parseFloat(priceInput.value);
+  if (!newName)              return toast('name can\'t be empty.');
+  if (isNaN(val) || val < 0) return toast('enter a valid price.');
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  const prev = item.price;
+  item.name  = newName;
+  item.price = val;
+  editingId  = null;
+  render();
+  writeItem(item);
+  if (val < prev) toast(`price dropped ${fmt(prev - val)}!`);
+  else            toast('updated!');
+}
+
+// ── Helpers ──────────────────────────────────────────────
+function uid() {
+  return typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+function isValidUrl(s) {
+  try { const u = new URL(s); return u.protocol === 'http:' || u.protocol === 'https:'; }
+  catch { return false; }
+}
+
+function fmt(n) {
+  return '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+const PALETTE = [
+  '#ec4899','#ec4899','#f59e0b','#10b981',
+  '#3b82f6','#8b5cf6','#ef4444','#14b8a6','#f97316'
+];
+function accentFor(name) {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// Called by onerror on broken images
+function imgFallback(el, id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  el.parentElement.innerHTML = makePlaceholder(item);
+}
+
+function makePlaceholder(item) {
+  const bg = accentFor(item.name);
+  const letter = esc(item.name.charAt(0).toUpperCase());
+  return `<div class="img-placeholder" style="background:${bg}">${letter}</div>`;
+}
+
+// ── Render card ──────────────────────────────────────────
+function renderCard(item) {
+  const hasDrop = item.price < item.originalPrice;
+  const saved   = item.originalPrice - item.price;
+  const pct     = Math.round((saved / item.originalPrice) * 100);
+  const other   = item.section === 'want-soon' ? 'someday' : 'want soon';
+  const editing = editingId === item.id;
+  const sid     = esc(item.id);
+
+  const imgHtml = item.img
+    ? `<img src="${esc(item.img)}" alt="${esc(item.name)}" onerror="imgFallback(this,'${sid}')">`
+    : makePlaceholder(item);
+
+  const nameDisplay = editing
+    ? `<input id="ni-${sid}" class="edit-name-input" type="text" value="${esc(item.name)}"
+         placeholder="item name" onkeydown="if(event.key==='Escape')cancelEdit()">`
+    : `<div class="card-name" title="${esc(item.name)}">${esc(item.name)}</div>`;
+
+  const priceArea = editing
+    ? `<div class="price-edit">
+         <input id="pi-${sid}" type="number" value="${item.price.toFixed(2)}" min="0" step="0.01"
+           onkeydown="if(event.key==='Enter')saveEdit('${sid}');if(event.key==='Escape')cancelEdit()">
+         <button class="btn-save" onclick="saveEdit('${sid}')">save</button>
+         <button class="btn-cancel-sm" onclick="cancelEdit()">cancel</button>
+       </div>`
+    : `<div class="price-row">
+         <span class="price-now">${fmt(item.price)}</span>
+         ${hasDrop ? `<span class="price-was">${fmt(item.originalPrice)}</span>` : ''}
+         ${hasDrop ? `<span class="drop-badge">↓ ${fmt(saved)} (${pct}% off)</span>` : ''}
+       </div>`;
+
+  const editBtn = editing
+    ? ''
+    : `<button class="btn-ghost" onclick="startEdit('${sid}')" title="edit">✎</button>`;
+
+  return `
+    <div class="card ${editing ? 'card-editing' : ''}" id="card-${sid}">
+      <div class="card-img">${imgHtml}</div>
+      <div class="card-body">
+        ${nameDisplay}
+        ${priceArea}
+        <div class="card-actions">
+          <a class="btn-buy" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">↗ Buy</a>
+          ${isReadOnly ? '' : `<button class="btn-ghost" onclick="moveItem('${sid}')">→ ${esc(other)}</button>`}
+          ${isReadOnly ? '' : editBtn}
+          ${isReadOnly ? '' : `<button class="btn-ghost rm" onclick="deleteItem('${sid}')" title="remove">✕</button>`}
+        </div>
+      </div>
+    </div>`;
+}
+
+// ── Render section ────────────────────────────────────────
+function renderSection(section) {
+  const key   = section === 'want-soon' ? 'want-soon' : 'someday';
+  const list  = items.filter(i => i.section === section);
+  const total = list.reduce((s, i) => s + i.price, 0);
+
+  document.getElementById('list-' + key).innerHTML = list.length
+    ? list.map(renderCard).join('')
+    : `<div class="empty">
+         <div class="empty-icon">✦</div>
+         <p>Nothing here yet.<br>Hit <strong>+ add item</strong> to start your list.</p>
+       </div>`;
+
+  document.getElementById('total-' + key).textContent = fmt(total);
+}
+
+// ── Full render ───────────────────────────────────────────
+function render() {
+  renderSection('want-soon');
+  renderSection('someday');
+  const grand = items.reduce((s, i) => s + i.price, 0);
+  document.getElementById('grand-total').textContent = fmt(grand);
+}
+
+// ── Auto-fetch metadata ───────────────────────────────────
+let fetchTimer;
+
+function setFetchStatus(state, msg) {
+  const el = document.getElementById('fetch-status');
+  el.className = state ? 'fetch-status ' + state : 'fetch-status';
+  el.textContent = msg || '';
+  if (state === 'ok' || state === 'warn') {
+    setTimeout(() => { el.textContent = ''; el.className = 'fetch-status'; }, 4000);
+  }
+}
+
+async function fetchMeta(url) {
+  setFetchStatus('loading', '⟳ fetching…');
+  const controller = new AbortController();
+  const tid = setTimeout(() => controller.abort(), 9000);
+  try {
+    const res = await fetch(
+      `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
+      { signal: controller.signal }
+    );
+    clearTimeout(tid);
+    if (!res.ok) throw new Error();
+    const { contents } = await res.json();
+    if (!contents) throw new Error();
+
+    const doc = new DOMParser().parseFromString(contents, 'text/html');
+    const getMeta = sel => doc.querySelector(sel)?.getAttribute('content') || '';
+
+    const image = getMeta('meta[property="og:image"]') ||
+                  getMeta('meta[name="twitter:image"]');
+
+    const name  = getMeta('meta[property="og:title"]') ||
+                  getMeta('meta[name="twitter:title"]') ||
+                  (doc.querySelector('title')?.textContent || '').split(/[|\-–]/)[0].trim();
+
+    let price = getMeta('meta[property="og:price:amount"]') ||
+                getMeta('meta[property="product:price:amount"]');
+
+    if (!price) {
+      for (const s of doc.querySelectorAll('script[type="application/ld+json"]')) {
+        try {
+          const nodes = [].concat(JSON.parse(s.textContent));
+          for (const n of nodes) {
+            const offer = n.offers ? [].concat(n.offers)[0] : n;
+            if (offer?.price) { price = String(offer.price); break; }
+          }
+        } catch {}
+        if (price) break;
+      }
+    }
+
+    if (price) {
+      const m = price.replace(/,/g, '').match(/\d+\.?\d*/);
+      price = m ? m[0] : '';
+    }
+
+    const nameEl  = document.getElementById('f-name');
+    const imgEl   = document.getElementById('f-img');
+    const priceEl = document.getElementById('f-price');
+    let hits = 0;
+    if (name  && !nameEl.value)  { nameEl.value  = name;                         hits++; }
+    if (image && !imgEl.value)   { imgEl.value   = image;                        hits++; }
+    if (price && !priceEl.value) { priceEl.value = parseFloat(price).toFixed(2); hits++; }
+
+    if (hits === 0)    setFetchStatus('warn', '⚠ nothing found — fill in manually');
+    else if (!price)   setFetchStatus('warn', '✓ image & name filled — add price manually');
+    else               setFetchStatus('ok',   '✓ auto-filled');
+  } catch {
+    clearTimeout(tid);
+    setFetchStatus('err', '⚠ couldn\'t fetch — fill in manually');
+  }
+}
+
+function onUrlInput() {
+  clearTimeout(fetchTimer);
+  const url = document.getElementById('f-url').value.trim();
+  if (!url || !isValidUrl(url)) { setFetchStatus('', ''); return; }
+  fetchTimer = setTimeout(() => fetchMeta(url), 500);
+}
+
+// ── Enter to submit (when panel open) ────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && panelOpen && !editingId) addItem();
+});
+
+// ── Boot ─────────────────────────────────────────────────
+if (isReadOnly) document.body.classList.add('readonly');
+document.getElementById('f-url').addEventListener('input', onUrlInput);
+render();
+</script>
+</body>
+</html>
